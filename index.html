@@ -86,7 +86,6 @@
       min-width: 120px;
     }
 
-    /* SELECTOR DE COLOR PERSONALIZADO */
     .color-picker-wrapper {
       position: relative;
       display: inline-block;
@@ -218,7 +217,15 @@
     .btn-toggle { background: #64748b; }
     .btn-sell { background: var(--success); }
     .btn-edit { background: var(--warning); padding: 3px 6px; font-size: 11px; margin-left: 4px; }
+    .btn-correct { background: var(--warning); padding: 4px 8px; font-size: 12px; }
     .btn-delete { background: #dc2626; }
+
+    .action-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
 
     .table-container { 
       overflow-x: auto; 
@@ -243,7 +250,7 @@
 
     th { background-color: #f1f5f9; font-weight: 600; }
 
-    .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .actions input[type="number"] { width: 50px; min-width: unset; padding: 6px; }
 
     .product-tag {
@@ -263,7 +270,6 @@
       padding: 8px 15px;
     }
 
-    /* ENCABEZADO CENTRADO CON BOTÓN A LA DERECHA */
     .date-header-flex {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -702,6 +708,23 @@
       saveData();
     }
 
+    function correctSaleRecord(saleId) {
+      const saleIndex = salesHistory.findIndex(s => s.id === saleId);
+      if (saleIndex === -1) return;
+
+      const sale = salesHistory[saleIndex];
+      const confirmCorrection = confirm(`¿Deseas corregir esta venta de ${sale.quantity} ud. de "${sale.productName}"?\n\nAl aceptar, la cantidad se sumará automáticamente de vuelta al stock disponible.`);
+
+      if (confirmCorrection) {
+        const product = products.find(p => p.id === sale.productId);
+        if (product) {
+          product.sold = Math.max(0, product.sold - sale.quantity);
+        }
+        salesHistory.splice(saleIndex, 1);
+        saveData();
+      }
+    }
+
     function updateFiadoQuantity(groupKey, maxAllowed, value) {
       const val = parseInt(value);
       if (isNaN(val) || val < 0) {
@@ -723,7 +746,7 @@
     }
 
     function deleteSaleRecord(saleId) {
-      if (confirm('¿Deseas borrar este registro de venta?')) {
+      if (confirm('¿Deseas borrar este registro de venta del historial? (El stock disponible no cambiará)')) {
         salesHistory = salesHistory.filter(s => s.id !== saleId);
         saveData();
       }
@@ -738,7 +761,7 @@
     }
 
     function clearSalesHistory() {
-      if (confirm('¿Quieres borrar todo el historial de ventas? El inventario no se modificará.')) {
+      if (confirm('¿Quieres borrar todo el historial de ventas? El stock del inventario no se modificará.')) {
         salesHistory = [];
         fiadoRecords = {};
         minimizedDatesPage1 = {};
@@ -866,7 +889,7 @@
         });
       }
 
-      // 2. Renderizar Historial Básico (Página 1) con fecha centrada y botón
+      // 2. Renderizar Historial Básico (Página 1)
       salesBasicBody.innerHTML = '';
       if (salesHistory.length === 0) {
         salesBasicBody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Aún no hay ventas registradas.</td></tr>';
@@ -904,7 +927,10 @@
               </td>
               <td>+${sale.quantity} ud.</td>
               <td>
-                <button class="btn-delete" style="padding: 3px 8px; font-size: 12px;" onclick="deleteSaleRecord(${sale.id})">Borrar</button>
+                <div class="action-group">
+                  <button class="btn-correct" onclick="correctSaleRecord(${sale.id})">Corregir</button>
+                  <button class="btn-delete" style="padding: 4px 8px; font-size: 12px;" onclick="deleteSaleRecord(${sale.id})">Borrar</button>
+                </div>
               </td>
             `;
             salesBasicBody.appendChild(tr);
@@ -912,7 +938,7 @@
         });
       }
 
-      // 3. Renderizar Historial Agrupado (Página 2) con fecha centrada y botón
+      // 3. Renderizar Historial Agrupado (Página 2)
       salesDetailedBody.innerHTML = '';
       const groupedSales = getGroupedSalesForPage2();
 
