@@ -1,6 +1,4 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
+<!DOCTYPE html><html lang="es"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Control de Inventario y Ventas</title>
@@ -214,11 +212,35 @@
       font-weight: bold;
     }
 
-    .btn-toggle { background: #64748b; }
+    .btn-toggle-arrow {
+      background: #64748b;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      line-height: 1.2;
+    }
+
     .btn-sell { background: var(--success); }
     .btn-edit { background: var(--warning); padding: 3px 6px; font-size: 11px; margin-left: 4px; }
     .btn-correct { background: var(--warning); padding: 4px 8px; font-size: 12px; }
     .btn-delete { background: #dc2626; }
+    .btn-trash-list {
+      background: #dc2626;
+      color: white;
+      border: none;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      margin-left: auto;
+    }
+    .btn-trash-list:hover { background: #b91c1c; }
+
+    .btn-add-list { background: #0284c7; padding: 6px 12px; font-size: 12px; }
 
     .action-group {
       display: flex;
@@ -271,20 +293,45 @@
     }
 
     .date-header-flex {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
+      display: flex;
       align-items: center;
+      gap: 12px;
       width: 100%;
     }
 
-    .date-header-title {
-      grid-column: 2;
-      text-align: center;
+    .date-checkbox {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
     }
 
-    .date-header-btn {
-      grid-column: 3;
-      justify-self: end;
+    .date-title-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 14px;
+      font-weight: bold;
+      color: #1e293b;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .date-title-btn:hover {
+      background-color: #ffffff;
+    }
+
+    .date-title-btn input[type="date"] {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
     }
 
     .disp-cell { display: flex; align-items: center; justify-content: space-between; }
@@ -298,9 +345,7 @@
       background-color: #fffbeb;
       border-radius: 6px;
     }
-  </style>
-</head>
-<body>
+  </style></head><body>
 
   <div class="container">
     <h1>Bloc de Notas de Ventas</h1>
@@ -314,7 +359,7 @@
     <div id="page-1" class="tab-content active">
       <div class="card">
         <h3>Agregar Nuevo Producto</h3>
-        <form id="product-form" class="form-group">
+        <form id="product-form" class="form-group" onsubmit="addProduct(event)">
           <input type="text" id="name" placeholder="Nombre del producto" required>
           <input type="number" id="price" placeholder="Precio ($)" step="0.01" min="0" required>
           <input type="number" id="stock" placeholder="Cantidad inicial" min="1" required>
@@ -373,11 +418,21 @@
       <!-- SECCIÓN DEL HISTORIAL RÁPIDO DEL DÍA -->
       <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-          <h3 style="margin: 0;">Historial Rápido de Ventas del Día</h3>
-          <button class="btn-delete" onclick="clearSalesHistory()" style="padding: 6px 12px; font-size: 12px;">Limpiar Historial</button>
+          <h3 style="margin: 0;">Historial Rápido de Ventas por Día</h3>
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            <button class="btn-add-list" onclick="addNewGroupDate()">➕ Agregar Lista</button>
+          </div>
         </div>
 
-        <div id="quick-sales-container" class="table-container" style="margin-top: 15px; margin-bottom: 0;">
+        <div class="sort-container">
+          <label for="page1-date-sort"><strong>Ordenar por fechas:</strong></label>
+          <select id="page1-date-sort" onchange="changeDateSortOrder(this.value)">
+            <option value="date-desc">Más reciente primero (ej. 23, 22, 21)</option>
+            <option value="date-asc">Más antigua primero (ej. 21, 22, 23)</option>
+          </select>
+        </div>
+
+        <div id="quick-sales-container" class="table-container" style="margin-top: 10px; margin-bottom: 0;">
           <table>
             <thead>
               <tr>
@@ -413,16 +468,13 @@
       <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
           <h3>Historial Acumulado por Producto por Día</h3>
-          <button class="btn-delete" onclick="clearSalesHistory()" style="padding: 6px 12px; font-size: 12px;">Limpiar Historial</button>
         </div>
 
         <div class="sort-container">
-          <label for="sort-order"><strong>Ordenar por:</strong></label>
-          <select id="sort-order" onchange="changeSortOrder(this.value)">
-            <option value="name-asc">Nombre del producto (A - Z)</option>
-            <option value="name-desc">Nombre del producto (Z - A)</option>
-            <option value="qty-desc">Mayor Cantidad Vendida</option>
-            <option value="qty-asc">Menor Cantidad Vendida</option>
+          <label for="page2-date-sort"><strong>Ordenar por fechas:</strong></label>
+          <select id="page2-date-sort" onchange="changeDateSortOrder(this.value)">
+            <option value="date-desc">Más reciente primero (ej. 23, 22, 21)</option>
+            <option value="date-asc">Más antigua primero (ej. 21, 22, 23)</option>
           </select>
         </div>
 
@@ -451,20 +503,172 @@
       '#60a5fa', '#c084fc', '#f472b6', '#a855f7', '#cbd5e1'
     ];
 
+    const spanishMonths = {
+      'enero': 0, 'febrero': 1, 'marzo': 2, 'abril': 3,
+      'mayo': 4, 'junio': 5, 'julio': 6, 'agosto': 7,
+      'septiembre': 8, 'octubre': 9, 'noviembre': 10, 'diciembre': 11
+    };
+
     let products = JSON.parse(localStorage.getItem('my_inventory_v16')) || [];
     let salesHistory = JSON.parse(localStorage.getItem('my_sales_history_v16')) || [];
     let fiadoRecords = JSON.parse(localStorage.getItem('my_fiado_records_v16')) || {};
+    let activeDateSelection = JSON.parse(localStorage.getItem('my_active_dates_v16')) || {};
+    let customDates = JSON.parse(localStorage.getItem('my_custom_dates_v16')) || [];
     
+    let currentWorkingDate = new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' });
     let minimizedDatesPage1 = {};
     let minimizedDatesPage2 = {};
 
     let inventorySortOrder = 'name-asc';
-    let page2SortOrder = 'name-asc';
+    let dateSortOrder = 'date-desc';
 
     const form = document.getElementById('product-form');
     const inventoryBody = document.getElementById('inventory-table');
     const salesBasicBody = document.getElementById('sales-table-basic');
     const salesDetailedBody = document.getElementById('sales-table-detailed');
+
+    window.onload = function() {
+      initMainPalette();
+      if (!customDates.includes(currentWorkingDate)) {
+        customDates.push(currentWorkingDate);
+      }
+      
+      const allDates = getAllKnownDates();
+      allDates.forEach(d => {
+        minimizedDatesPage1[d] = true;
+        minimizedDatesPage2[d] = true;
+      });
+
+      renderAll();
+    };
+
+    function formatDateForDisplay(dateStr) {
+      if (dateStr.includes('-')) {
+        const parts = dateStr.split('-');
+        if (parts.length === 3) {
+          const dateObj = new Date(parts[0], parts[1] - 1, parts[2]);
+          return dateObj.toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' });
+        }
+      }
+      return dateStr;
+    }
+
+    function formatDateForInput(dateStr) {
+      if (dateStr.includes('-') && dateStr.length === 10) return dateStr;
+      
+      const match = dateStr.match(/(\d+)\s+de\s+([a-zA-Z]+)\s+de\s+(\d+)/i);
+      if (match) {
+        const dd = String(match[1]).padStart(2, '0');
+        const monthName = match[2].toLowerCase();
+        const mmNum = spanishMonths[monthName] !== undefined ? spanishMonths[monthName] + 1 : 1;
+        const mm = String(mmNum).padStart(2, '0');
+        const yyyy = match[3];
+        return `${yyyy}-${mm}-${dd}`;
+      }
+
+      const parsed = new Date(dateStr);
+      if (!isNaN(parsed.getTime())) {
+        const yyyy = parsed.getFullYear();
+        const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+        const dd = String(parsed.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+      }
+      return '';
+    }
+
+    function parseDateForSort(dateStr) {
+      if (dateStr.includes('-') && dateStr.length === 10) {
+        return new Date(dateStr).getTime();
+      }
+      const match = dateStr.match(/(\d+)\s+de\s+([a-zA-Z]+)\s+de\s+(\d+)/i);
+      if (match) {
+        const day = parseInt(match[1]);
+        const month = spanishMonths[match[2].toLowerCase()] || 0;
+        const year = parseInt(match[3]);
+        return new Date(year, month, day).getTime();
+      }
+      const parsed = new Date(dateStr);
+      if (!isNaN(parsed.getTime())) {
+        return parsed.getTime();
+      }
+      return 0;
+    }
+
+    function toggleDateInclusion(dateOnly, isChecked) {
+      activeDateSelection[dateOnly] = isChecked;
+      localStorage.setItem('my_active_dates_v16', JSON.stringify(activeDateSelection));
+      renderAll();
+    }
+
+    function changeGroupDate(oldDateOnly, newDateValue) {
+      if (!newDateValue) return;
+      const formattedNewDate = formatDateForDisplay(newDateValue);
+      if (oldDateOnly === formattedNewDate) return;
+
+      salesHistory.forEach(s => {
+        if (s.dateOnly === oldDateOnly) {
+          s.dateOnly = formattedNewDate;
+        }
+      });
+
+      Object.keys(fiadoRecords).forEach(key => {
+        if (key.startsWith(`${oldDateOnly}_`)) {
+          const prodId = key.split('_')[1];
+          fiadoRecords[`${formattedNewDate}_${prodId}`] = fiadoRecords[key];
+          delete fiadoRecords[key];
+        }
+      });
+
+      if (activeDateSelection[oldDateOnly] !== undefined) {
+        activeDateSelection[formattedNewDate] = activeDateSelection[oldDateOnly];
+        delete activeDateSelection[oldDateOnly];
+      }
+
+      const idx = customDates.indexOf(oldDateOnly);
+      if (idx !== -1) {
+        customDates[idx] = formattedNewDate;
+      } else if (!customDates.includes(formattedNewDate)) {
+        customDates.push(formattedNewDate);
+      }
+
+      if (currentWorkingDate === oldDateOnly) {
+        currentWorkingDate = formattedNewDate;
+      }
+
+      saveData();
+    }
+
+    function addNewGroupDate() {
+      const pickerInput = document.createElement('input');
+      pickerInput.type = 'date';
+      pickerInput.onchange = (e) => {
+        if (e.target.value) {
+          addOrSelectDateFromPicker(e.target.value);
+        }
+      };
+      if (pickerInput.showPicker) {
+        pickerInput.showPicker();
+      } else {
+        pickerInput.click();
+      }
+    }
+
+    function addOrSelectDateFromPicker(val) {
+      if (!val) return;
+      const newDateFormatted = formatDateForDisplay(val);
+      currentWorkingDate = newDateFormatted;
+      if (!customDates.includes(newDateFormatted)) {
+        customDates.push(newDateFormatted);
+      }
+      if (activeDateSelection[newDateFormatted] === undefined) {
+        activeDateSelection[newDateFormatted] = true;
+      }
+      
+      minimizedDatesPage1[newDateFormatted] = false;
+      minimizedDatesPage2[newDateFormatted] = false;
+
+      saveData();
+    }
 
     function togglePage1Date(dateOnly) {
       minimizedDatesPage1[dateOnly] = !minimizedDatesPage1[dateOnly];
@@ -593,8 +797,10 @@
       renderAll();
     }
 
-    function changeSortOrder(value) {
-      page2SortOrder = value;
+    function changeDateSortOrder(value) {
+      dateSortOrder = value;
+      document.getElementById('page1-date-sort').value = value;
+      document.getElementById('page2-date-sort').value = value;
       renderAll();
     }
 
@@ -602,6 +808,8 @@
       localStorage.setItem('my_inventory_v16', JSON.stringify(products));
       localStorage.setItem('my_sales_history_v16', JSON.stringify(salesHistory));
       localStorage.setItem('my_fiado_records_v16', JSON.stringify(fiadoRecords));
+      localStorage.setItem('my_active_dates_v16', JSON.stringify(activeDateSelection));
+      localStorage.setItem('my_custom_dates_v16', JSON.stringify(customDates));
       renderAll();
     }
 
@@ -675,6 +883,21 @@
     }
 
     function registerSale(id) {
+      const allDates = getAllKnownDates();
+      const activeDates = allDates.filter(d => activeDateSelection[d] !== false);
+
+      if (activeDates.length > 1) {
+        alert(`⚠️ Solo debe estar marcado un casillero para registrar productos.\nTienes ${activeDates.length} casilleros marcados. Desmarca los demás para continuar.`);
+        return;
+      }
+
+      if (activeDates.length === 0) {
+        alert('⚠️ Debes marcar al menos un casillero de fecha para poder agregar el producto.');
+        return;
+      }
+
+      const targetDate = activeDates[0];
+
       const input = document.getElementById(`sell-${id}`);
       const amountToSell = parseInt(input.value);
 
@@ -691,13 +914,12 @@
       product.sold += amountToSell;
 
       const now = new Date();
-      const dateOnly = now.toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' });
       const timeOnly = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
       salesHistory.unshift({
         id: Date.now(),
         productId: product.id,
-        dateOnly: dateOnly,
+        dateOnly: targetDate,
         timeOnly: timeOnly,
         productName: product.name,
         unitPrice: product.price,
@@ -752,6 +974,25 @@
       }
     }
 
+    function deleteDateList(dateOnly) {
+      if (confirm(`¿Estás seguro de que deseas eliminar completamente la lista del ${dateOnly}?`)) {
+        salesHistory = salesHistory.filter(s => s.dateOnly !== dateOnly);
+        
+        Object.keys(fiadoRecords).forEach(key => {
+          if (key.startsWith(`${dateOnly}_`)) {
+            delete fiadoRecords[key];
+          }
+        });
+
+        delete activeDateSelection[dateOnly];
+        customDates = customDates.filter(d => d !== dateOnly);
+        delete minimizedDatesPage1[dateOnly];
+        delete minimizedDatesPage2[dateOnly];
+
+        saveData();
+      }
+    }
+
     function deleteGroupRecord(dateOnly, productId) {
       if (confirm('¿Deseas borrar todas las ventas de este producto en este día del historial?')) {
         salesHistory = salesHistory.filter(s => !(s.dateOnly === dateOnly && s.productId === productId));
@@ -760,14 +1001,17 @@
       }
     }
 
-    function clearSalesHistory() {
-      if (confirm('¿Quieres borrar todo el historial de ventas? El stock del inventario no se modificará.')) {
-        salesHistory = [];
-        fiadoRecords = {};
-        minimizedDatesPage1 = {};
-        minimizedDatesPage2 = {};
-        saveData();
-      }
+    function getAllKnownDates() {
+      const datesFromHistory = salesHistory.map(s => s.dateOnly);
+      const combined = [...new Set([...customDates, ...datesFromHistory])];
+      
+      combined.sort((a, b) => {
+        const timeA = parseDateForSort(a);
+        const timeB = parseDateForSort(b);
+        return dateSortOrder === 'date-desc' ? timeB - timeA : timeA - timeB;
+      });
+
+      return combined;
     }
 
     function getSortedProducts() {
@@ -785,7 +1029,8 @@
     }
 
     function getGroupedSalesForPage2() {
-      if (salesHistory.length === 0) return [];
+      const allDates = getAllKnownDates();
+      if (allDates.length === 0) return [];
 
       const dateMap = {};
 
@@ -808,18 +1053,10 @@
 
       const dateGroups = [];
 
-      Object.keys(dateMap).forEach(dateOnly => {
-        const items = Object.values(dateMap[dateOnly]);
-
-        if (page2SortOrder === 'name-asc') {
-          items.sort((a, b) => a.productName.localeCompare(b.productName));
-        } else if (page2SortOrder === 'name-desc') {
-          items.sort((a, b) => b.productName.localeCompare(a.productName));
-        } else if (page2SortOrder === 'qty-desc') {
-          items.sort((a, b) => b.quantity - a.quantity);
-        } else if (page2SortOrder === 'qty-asc') {
-          items.sort((a, b) => a.quantity - b.quantity);
-        }
+      allDates.forEach(dateOnly => {
+        const itemsMap = dateMap[dateOnly] || {};
+        const items = Object.values(itemsMap);
+        items.sort((a, b) => a.productName.localeCompare(b.productName));
 
         dateGroups.push({ dateOnly, items });
       });
@@ -875,7 +1112,7 @@
             <td>${product.sold}</td>
             <td>
               <div class="disp-cell">
-                ${remaining <= 0 ? '<span class="badge-out">Agotado (0)</span>' : `<strong>${remaining}</strong>`}
+                ${remaining <= 0 ? '<span style="color:#dc2626; font-weight:bold;">Agotado (0)</span>' : `<strong>${remaining}</strong>`}
                 <button class="btn-edit" onclick="editAvailableStock(${product.id})" title="Editar Disponible Directo">✏️</button>
               </div>
             </td>
@@ -891,133 +1128,152 @@
 
       // 2. Renderizar Historial Básico (Página 1)
       salesBasicBody.innerHTML = '';
-      if (salesHistory.length === 0) {
-        salesBasicBody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Aún no hay ventas registradas.</td></tr>';
-      } else {
-        let currentDateGroup = '';
-        salesHistory.forEach(sale => {
-          if (sale.dateOnly !== currentDateGroup) {
-            currentDateGroup = sale.dateOnly;
-            const isMin = minimizedDatesPage1[currentDateGroup];
-            const headerTr = document.createElement('tr');
-            headerTr.className = 'date-header-row';
-            headerTr.innerHTML = `
-              <td colspan="4">
-                <div class="date-header-flex">
-                  <div></div>
-                  <span class="date-header-title">📅 ${currentDateGroup}</span>
-                  <button class="btn-toggle date-header-btn" onclick="togglePage1Date('${currentDateGroup}')" style="padding: 4px 10px; font-size: 12px;">
-                    ${isMin ? 'Ver todo 🔽' : 'Minimizar 🔼'}
-                  </button>
-                </div>
-              </td>
-            `;
-            salesBasicBody.appendChild(headerTr);
-          }
+      const datesPage1 = getAllKnownDates();
 
-          if (!minimizedDatesPage1[sale.dateOnly]) {
-            const displayColor = sale.savedColor || '#cbd5e1';
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-              <td>${sale.timeOnly}</td>
-              <td>
-                <span class="product-tag" style="background-color: ${displayColor};">
-                  ${sale.productName}
-                </span>
-              </td>
-              <td>+${sale.quantity} ud.</td>
-              <td>
-                <div class="action-group">
-                  <button class="btn-correct" onclick="correctSaleRecord(${sale.id})">Corregir</button>
-                  <button class="btn-delete" style="padding: 4px 8px; font-size: 12px;" onclick="deleteSaleRecord(${sale.id})">Borrar</button>
-                </div>
-              </td>
-            `;
-            salesBasicBody.appendChild(tr);
+      if (datesPage1.length === 0) {
+        salesBasicBody.innerHTML = '<tr><td colspan="4" style="text-align:center;">No hay ventas registradas.</td></tr>';
+      } else {
+        datesPage1.forEach(dateOnly => {
+          const isMinimized = minimizedDatesPage1[dateOnly] !== false;
+          const isChecked = activeDateSelection[dateOnly] !== false;
+          const salesForDate = salesHistory.filter(s => s.dateOnly === dateOnly);
+
+          const headerTr = document.createElement('tr');
+          headerTr.className = 'date-header-row';
+          headerTr.innerHTML = `
+            <td colspan="4">
+              <div class="date-header-flex">
+                <input type="checkbox" class="date-checkbox" ${isChecked ? 'checked' : ''} onchange="toggleDateInclusion('${dateOnly}', this.checked)">
+                <button class="btn-toggle-arrow" onclick="togglePage1Date('${dateOnly}')">${isMinimized ? '▼' : '▲'}</button>
+                <label class="date-title-btn">
+                  <span>📅 ${dateOnly}</span>
+                  <input type="date" value="${formatDateForInput(dateOnly)}" onchange="changeGroupDate('${dateOnly}', this.value)" onclick="this.showPicker && this.showPicker()">
+                </label>
+                <button class="btn-trash-list" onclick="deleteDateList('${dateOnly}')" title="Eliminar lista del ${dateOnly}">🗑️</button>
+              </div>
+            </td>
+          `;
+          salesBasicBody.appendChild(headerTr);
+
+          if (!isMinimized) {
+            if (salesForDate.length === 0) {
+              const emptyTr = document.createElement('tr');
+              emptyTr.innerHTML = `<td colspan="4" style="text-align:center; color:#64748b; font-size:13px;">Sin ventas registradas en esta fecha.</td>`;
+              salesBasicBody.appendChild(emptyTr);
+            } else {
+              salesForDate.forEach(sale => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                  <td>${sale.timeOnly}</td>
+                  <td>
+                    <span class="product-tag" style="background-color: ${sale.savedColor || '#cbd5e1'};">
+                      ${sale.productName}
+                    </span>
+                  </td>
+                  <td><strong>${sale.quantity} ud.</strong></td>
+                  <td class="action-group">
+                    <button class="btn-correct" onclick="correctSaleRecord(${sale.id})" title="Corregir venta (Devuelve stock)">Corregir</button>
+                    <button class="btn-delete" onclick="deleteSaleRecord(${sale.id})" title="Borrar registro">X</button>
+                  </td>
+                `;
+                salesBasicBody.appendChild(tr);
+              });
+            }
           }
         });
       }
 
       // 3. Renderizar Historial Agrupado (Página 2)
       salesDetailedBody.innerHTML = '';
-      const groupedSales = getGroupedSalesForPage2();
+      const groupedData = getGroupedSalesForPage2();
 
-      let sumContado = 0;
-      let sumFiado = 0;
+      let grandContadoTotal = 0;
+      let grandFiadoTotal = 0;
 
-      groupedSales.forEach(group => {
-        group.items.forEach(item => {
-          const groupKey = `${group.dateOnly}_${item.productId}`;
-          const price = item.unitPrice || 0;
-          const totalQty = item.quantity || 0;
-          const fiadoQty = Math.min(fiadoRecords[groupKey] || 0, totalQty);
-          const contadoQty = totalQty - fiadoQty;
-
-          sumContado += contadoQty * price;
-          sumFiado += fiadoQty * price;
-        });
-      });
-
-      document.getElementById('total-contado').innerText = `$${sumContado.toFixed(2)}`;
-      document.getElementById('total-fiado').innerText = `$${sumFiado.toFixed(2)}`;
-      document.getElementById('total-general').innerText = `$${(sumContado + sumFiado).toFixed(2)}`;
-
-      if (groupedSales.length === 0) {
-        salesDetailedBody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Aún no hay ventas registradas.</td></tr>';
+      if (groupedData.length === 0) {
+        salesDetailedBody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No hay ventas registradas para el historial acumulado.</td></tr>';
       } else {
-        groupedSales.forEach(group => {
-          const isMin = minimizedDatesPage2[group.dateOnly];
+        groupedData.forEach(group => {
+          const { dateOnly, items } = group;
+          const isMinimized = minimizedDatesPage2[dateOnly] !== false;
+          const isChecked = activeDateSelection[dateOnly] !== false;
+
+          let groupTotal = 0;
+          let groupFiado = 0;
+
+          items.forEach(item => {
+            const totalVal = item.quantity * item.unitPrice;
+            const fiadoQty = fiadoRecords[`${dateOnly}_${item.productId}`] || 0;
+            const fiadoVal = fiadoQty * item.unitPrice;
+
+            groupTotal += totalVal;
+            groupFiado += fiadoVal;
+          });
+
+          if (isChecked) {
+            grandFiadoTotal += groupFiado;
+            grandContadoTotal += (groupTotal - groupFiado);
+          }
+
           const headerTr = document.createElement('tr');
           headerTr.className = 'date-header-row';
           headerTr.innerHTML = `
             <td colspan="5">
               <div class="date-header-flex">
-                <div></div>
-                <span class="date-header-title">📅 ${group.dateOnly}</span>
-                <button class="btn-toggle date-header-btn" onclick="togglePage2Date('${group.dateOnly}')" style="padding: 4px 10px; font-size: 12px;">
-                  ${isMin ? 'Ver todo 🔽' : 'Minimizar 🔼'}
-                </button>
+                <input type="checkbox" class="date-checkbox" ${isChecked ? 'checked' : ''} onchange="toggleDateInclusion('${dateOnly}', this.checked)">
+                <button class="btn-toggle-arrow" onclick="togglePage2Date('${dateOnly}')">${isMinimized ? '▼' : '▲'}</button>
+                <label class="date-title-btn">
+                  <span>📅 ${dateOnly}</span>
+                  <input type="date" value="${formatDateForInput(dateOnly)}" onchange="changeGroupDate('${dateOnly}', this.value)" onclick="this.showPicker && this.showPicker()">
+                </label>
+                <button class="btn-trash-list" onclick="deleteDateList('${dateOnly}')" title="Eliminar lista del ${dateOnly}">🗑️</button>
               </div>
             </td>
           `;
           salesDetailedBody.appendChild(headerTr);
 
-          if (!isMin) {
-            group.items.forEach(item => {
-              const groupKey = `${group.dateOnly}_${item.productId}`;
-              const currentFiadoVal = fiadoRecords[groupKey] || 0;
-              const totalPrice = ((item.unitPrice || 0) * item.quantity).toFixed(2);
-              const tr = document.createElement('tr');
+          if (!isMinimized) {
+            if (items.length === 0) {
+              const emptyTr = document.createElement('tr');
+              emptyTr.innerHTML = `<td colspan="5" style="text-align:center; color:#64748b; font-size:13px;">Sin ventas registradas en esta fecha.</td>`;
+              salesDetailedBody.appendChild(emptyTr);
+            } else {
+              items.forEach(item => {
+                const totalVal = item.quantity * item.unitPrice;
+                const groupKey = `${dateOnly}_${item.productId}`;
+                const currentFiado = fiadoRecords[groupKey] || 0;
+                const product = products.find(p => p.id === item.productId);
+                const color = product ? product.color : '#cbd5e1';
 
-              tr.innerHTML = `
-                <td><strong>${item.productName}</strong></td>
-                <td>+${item.quantity} ud.</td>
-                <td>
-                  <input 
-                    type="number" 
-                    class="input-fiado-qty" 
-                    min="0" 
-                    max="${item.quantity}" 
-                    value="${currentFiadoVal}" 
-                    onchange="updateFiadoQuantity('${groupKey}', ${item.quantity}, this.value)"
-                  > ud.
-                </td>
-                <td><strong>$${totalPrice}</strong></td>
-                <td>
-                  <button class="btn-delete" style="padding: 3px 8px; font-size: 12px;" onclick="deleteGroupRecord('${group.dateOnly}', ${item.productId})">Borrar</button>
-                </td>
-              `;
-              salesDetailedBody.appendChild(tr);
-            });
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                  <td>
+                    <span class="product-tag" style="background-color: ${color};">
+                      ${item.productName}
+                    </span>
+                  </td>
+                  <td><strong>${item.quantity} ud.</strong></td>
+                  <td>
+                    <input type="number" class="input-fiado-qty" min="0" max="${item.quantity}" value="${currentFiado}" 
+                           onchange="updateFiadoQuantity('${groupKey}', ${item.quantity}, this.value)"> ud.
+                  </td>
+                  <td><strong>$${totalVal.toFixed(2)}</strong></td>
+                  <td>
+                    <button class="btn-delete" onclick="deleteGroupRecord('${dateOnly}', ${item.productId})">Borrar</button>
+                  </td>
+                `;
+                salesDetailedBody.appendChild(tr);
+              });
+            }
           }
         });
       }
+
+      // Actualizar tarjetas resumidas
+      document.getElementById('total-contado').textContent = `$${grandContadoTotal.toFixed(2)}`;
+      document.getElementById('total-fiado').textContent = `$${grandFiadoTotal.toFixed(2)}`;
+      document.getElementById('total-general').textContent = `$${(grandContadoTotal + grandFiadoTotal).toFixed(2)}`;
     }
-
-    form.addEventListener('submit', addProduct);
-    initMainPalette();
-    renderAll();
   </script>
-
 </body>
 </html>
